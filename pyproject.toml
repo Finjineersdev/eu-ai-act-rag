@@ -26,7 +26,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/Finjineersdev/eu-ai-act-rag"
-Demo = "https://eu-ai-act-rag-v1-2-1.onrender.com"
+Demo = "https://finjineersdev.github.io/eu-ai-act-rag/"
 [build-system]
 requires = ["uv_build>=0.12.7,<0.14.0"]
 build-backend = "uv_build"

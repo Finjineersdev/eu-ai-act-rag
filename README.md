@@ -145,7 +145,7 @@ query rewrite. At the demo's cap of 100 typed questions an hour, Haiku costs at 
 
 ## Live demo
 
-**Try it: https://eu-ai-act-rag-v1-2-1.onrender.com** (free hosting: after a quiet spell the first load takes about a minute to wake up).
+**Try it: https://finjineersdev.github.io/eu-ai-act-rag/** (the examples open at once; your own questions run on free hosting that can take a minute to wake up).
 
 The public demo keeps the bill bounded:
 

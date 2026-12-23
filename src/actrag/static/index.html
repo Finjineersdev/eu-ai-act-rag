@@ -116,6 +116,27 @@
     return n;
   }
 
+  // The GitHub Pages copy adds <meta name="live">: it shows the saved results at once while the free
+  // server, which sleeps when idle, wakes up. Typed text is handed to the live page in the URL
+  // fragment, which browsers don't send to any server.
+  const LIVE = document.querySelector('meta[name="live"]')?.content;
+  let awake = false;
+  const waking = LIVE && fetch(`${LIVE}/health`, { mode: "no-cors" }).then(() => { awake = true; }, () => {});
+  let saved = Promise.resolve();
+  function goLive(text) {
+    const url = `${LIVE}/#q=${encodeURIComponent(text)}`;
+    $("wake")?.remove();
+    const note = el("p", { id: "wake", className: "banner", role: "status", textContent: "Waking the live server. This takes up to a minute, then your text opens there. " });
+    note.append(el("a", { href: url, textContent: "Open it now" }));
+    $("thread").append(note);
+    note.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    waking.then(() => { if (awake && note.isConnected) location.href = url; });
+  }
+  if (location.hash.startsWith("#q=")) {
+    try { $("q").value = decodeURIComponent(location.hash.slice(3)); } catch { /* malformed link */ }
+    window.history.replaceState(null, "", location.pathname);
+  }
+
   function inline(line, id) {
     // **bold** and " [n]" citation markers; everything else is a text node (no HTML injection)
     const out = [];
@@ -208,15 +229,26 @@
     $("q").value = "";
   }
 
-  $("form").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q) ask(q); });
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q) LIVE ? goLive(q) : ask(q); });
   $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("form").requestSubmit(); });
-  $("examples").addEventListener("click", (e) => {
+  $("examples").addEventListener("click", async (e) => {
     if (e.target.tagName !== "BUTTON") return;
     const q = e.target.textContent;
-    ask(q, demo && !history.length ? examples.find((x) => x.question === q) : undefined);
+    $("wake")?.remove();
+    await saved;
+    const hit = demo && (LIVE || !history.length) ? examples.find((x) => x.question === q) : undefined;
+    if (LIVE && !hit) goLive(q); else ask(q, hit);
   });
   $("reset").addEventListener("click", () => { history = []; $("thread").replaceChildren(); $("actions").style.display = "none"; });
-  fetch("/config").then((r) => r.json()).then(async (c) => {
+  if (LIVE) {
+    demo = true;
+    saved = fetch("examples.json").then((r) => r.json()).then((x) => { examples = x; }).catch(() => {});
+    $("demo-text").textContent = "The examples open at once: they are saved answers from Claude Opus 5.5. "
+      + "Text you type runs live on Claude Haiku 5.5, on a free server that can take a minute to wake.";
+    document.querySelector("#demo details").remove();
+    $("demo").style.display = "block";
+  }
+  if (!LIVE) fetch("/config").then((r) => r.json()).then(async (c) => {
     if (!c.demo) return;
     demo = true;
     examples = await fetch("/examples").then((r) => r.json()).catch(() => []);
@@ -226,7 +258,7 @@
       + "IP address only if you reach the hourly limit.";
     $("demo").style.display = "block";
   }).catch(() => {});
-  fetch("/health").then((r) => r.json()).then((h) => { $("corpus").textContent = ` · Text version ${h.corpus_date}.`; }).catch(() => {});
+  if (!LIVE) fetch("/health").then((r) => r.json()).then((h) => { $("corpus").textContent = ` · Text version ${h.corpus_date}.`; }).catch(() => {});
 </script>
 </body>
 </html>
